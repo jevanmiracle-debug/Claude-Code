@@ -362,8 +362,88 @@
         </div>
       </div>
 
+      <!-- Generated Images Section -->
+      <div v-if="generatedImages" class="bg-white rounded-lg shadow-md overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-8 py-4">
+          <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z" />
+            </svg>
+            AI-Generated Site Analysis Diagrams
+          </h2>
+        </div>
+        <div class="p-8 space-y-6">
+          <div v-if="generatingImages" class="text-center py-12">
+            <svg class="w-12 h-12 animate-spin mx-auto text-indigo-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            </svg>
+            <p class="text-gray-600 font-medium">Generating AI diagrams...</p>
+            <p class="text-sm text-gray-500 mt-2">This may take a moment</p>
+          </div>
+
+          <div v-else class="space-y-8">
+            <!-- Main Analysis Image -->
+            <div v-if="generatedImages.main_analysis" class="border-2 border-indigo-200 rounded-lg overflow-hidden">
+              <div class="bg-indigo-100 px-6 py-3">
+                <h3 class="font-bold text-gray-900">Comprehensive Site Analysis Diagram</h3>
+              </div>
+              <div class="p-4">
+                <img
+                  v-if="generatedImages.main_analysis.image_url"
+                  :src="generatedImages.main_analysis.image_url"
+                  alt="Main site analysis diagram"
+                  class="w-full rounded-lg shadow-md"
+                />
+                <p v-else class="text-sm text-gray-600">Image generation in progress...</p>
+              </div>
+            </div>
+
+            <!-- Wind Analysis Image -->
+            <div v-if="generatedImages.wind_analysis" class="border-2 border-blue-200 rounded-lg overflow-hidden">
+              <div class="bg-blue-100 px-6 py-3">
+                <h3 class="font-bold text-gray-900">Wind Pattern Analysis Diagram</h3>
+              </div>
+              <div class="p-4">
+                <img
+                  v-if="generatedImages.wind_analysis.image_url"
+                  :src="generatedImages.wind_analysis.image_url"
+                  alt="Wind analysis diagram"
+                  class="w-full rounded-lg shadow-md"
+                />
+              </div>
+            </div>
+
+            <!-- Sun Path Image -->
+            <div v-if="generatedImages.sun_path_analysis" class="border-2 border-yellow-200 rounded-lg overflow-hidden">
+              <div class="bg-yellow-100 px-6 py-3">
+                <h3 class="font-bold text-gray-900">Sun Path Analysis Diagram</h3>
+              </div>
+              <div class="p-4">
+                <img
+                  v-if="generatedImages.sun_path_analysis.image_url"
+                  :src="generatedImages.sun_path_analysis.image_url"
+                  alt="Sun path analysis diagram"
+                  class="w-full rounded-lg shadow-md"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Action Buttons -->
       <div class="flex gap-4 justify-center mt-8">
+        <button
+          @click="generateImages"
+          v-if="!generatedImages"
+          :disabled="generatingImages"
+          class="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center gap-2"
+        >
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          Generate AI Diagrams
+        </button>
         <button
           @click="downloadReport"
           class="px-6 py-3 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition flex items-center gap-2"
@@ -410,6 +490,9 @@ export default {
     const analyzing = ref(false)
     const analysisComplete = ref(false)
     const error = ref(null)
+    const generatedImages = ref(null)
+    const generatingImages = ref(false)
+    const currentAnalysisId = ref(null)
 
     const handleFileSelect = (e) => {
       selectedFile.value = e.target.files[0]
@@ -435,6 +518,7 @@ export default {
         })
 
         analysis.value = response.data.analysis
+        currentAnalysisId.value = response.data.id
         analysisComplete.value = true
       } catch (err) {
         error.value = err.response?.data?.detail || 'Analysis failed. Please try again.'
@@ -443,16 +527,34 @@ export default {
       }
     }
 
+    const generateImages = async () => {
+      if (!currentAnalysisId.value) return
+
+      generatingImages.value = true
+      error.value = null
+
+      try {
+        const response = await axios.post(`/api/analysis/${currentAnalysisId.value}/generate-images`)
+        generatedImages.value = response.data.images
+      } catch (err) {
+        error.value = err.response?.data?.detail || 'Image generation failed. Please try again.'
+      } finally {
+        generatingImages.value = false
+      }
+    }
+
     const reset = () => {
       selectedFile.value = null
       locationName.value = ''
       analysis.value = null
       analysisComplete.value = false
+      generatedImages.value = null
+      currentAnalysisId.value = null
       error.value = null
     }
 
     const downloadReport = () => {
-      alert('PDF download coming soon! This will generate a comprehensive report.')
+      alert('PDF download coming soon! This will generate a comprehensive report with all diagrams.')
     }
 
     return {
@@ -462,8 +564,11 @@ export default {
       analyzing,
       analysisComplete,
       error,
+      generatedImages,
+      generatingImages,
       handleFileSelect,
       analyzeImage,
+      generateImages,
       reset,
       downloadReport
     }

@@ -7,7 +7,9 @@ from database import engine, SessionLocal
 from models import Base, User, SiteAnalysis
 from schemas import AnalysisRequest, AnalysisResponse
 from analysis_engine import AnalysisEngine
+from image_generator import SiteAnalysisImageGenerator
 import logging
+import asyncio
 
 load_dotenv()
 
@@ -105,6 +107,70 @@ async def list_analyses(db = Depends(get_db)):
         }
         for a in analyses
     ]
+
+@app.post("/api/analysis/{analysis_id}/generate-images")
+async def generate_analysis_images(analysis_id: int, db = Depends(get_db)):
+    """
+    Generate AI visualization images for a site analysis using DALL-E.
+    Generates comprehensive site analysis diagram, wind analysis, and sun path diagrams.
+    """
+    try:
+        analysis = db.query(SiteAnalysis).filter(SiteAnalysis.id == analysis_id).first()
+        if not analysis:
+            raise HTTPException(status_code=404, detail="Analysis not found")
+
+        image_generator = SiteAnalysisImageGenerator()
+
+        results = {
+            "analysis_id": analysis_id,
+            "location_name": analysis.location_name,
+            "images": {}
+        }
+
+        main_image = await image_generator.generate_site_analysis_image(
+            analysis.location_name,
+            analysis.analysis_data
+        )
+        results["images"]["main_analysis"] = main_image
+
+        if analysis.wind_zones:
+            wind_image = await image_generator.generate_wind_analysis_image(
+                analysis.location_name,
+                analysis.wind_zones
+            )
+            results["images"]["wind_analysis"] = wind_image
+
+        if analysis.sun_path:
+            sun_image = await image_generator.generate_sun_path_image(
+                analysis.location_name,
+                analysis.sun_path
+            )
+            results["images"]["sun_path_analysis"] = sun_image
+
+        analysis.generated_images = results["images"]
+        db.commit()
+
+        return results
+
+    except Exception as e:
+        logger.error(f"Image generation error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/analysis/{analysis_id}/images")
+async def get_analysis_images(analysis_id: int, db = Depends(get_db)):
+    """Retrieve generated images for an analysis."""
+    analysis = db.query(SiteAnalysis).filter(SiteAnalysis.id == analysis_id).first()
+    if not analysis:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+
+    if not analysis.generated_images:
+        raise HTTPException(status_code=404, detail="No generated images found. Generate them first.")
+
+    return {
+        "analysis_id": analysis_id,
+        "location_name": analysis.location_name,
+        "images": analysis.generated_images
+    }
 
 if __name__ == "__main__":
     import uvicorn

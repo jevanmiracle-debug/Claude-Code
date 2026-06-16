@@ -26,5 +26,6 @@ class SiteAnalysis(Base):
     views = Column(JSON)
     house_mass = Column(JSON, nullable=True)
     neighbors = Column(JSON, nullable=True)
+    generated_images = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
