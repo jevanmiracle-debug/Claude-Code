@@ -1,0 +1,26 @@
+{
+  "name": "apify-mcp-server",
+  "version": "0.1.0",
+  "description": "MCP server connector for the Apify API (run actors, fetch dataset items, scrape LinkedIn profiles).",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "apify-mcp-server": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "@types/node": "^22.10.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
